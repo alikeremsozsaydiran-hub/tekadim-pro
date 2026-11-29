@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tek Adım — Zaman & Takvim Planlayıcı</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Sayfa genelinde Inter yazı tipini ve rakam hizalamasını yapılandırır */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Kaydırma çubuğu görünümü */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.7);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.9);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-indigo-500 selection:text-white">
+  <!-- Uygulama Ana Kapsayıcısı -->
+  <div id="app" class="min-h-screen flex flex-col">
+    <!-- Üst Gezinme Çubuğu -->
+    <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur border-b border-slate-800">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- Tek Adım Marka & Logo Alanı -->
+        <div class="flex items-center gap-3">
+          <svg
+            viewBox="0 0 120 120"
+            class="w-12 h-12 sm:w-14 sm:h-14 rounded-full shrink-0 shadow-md"
+            role="img"
+            aria-label="Tek Adım Logosu"
+          >
+            <defs>
+              <radialGradient id="tekAdimCircleBg" cx="45%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#1d4ed8" />
+                <stop offset="65%" stop-color="#0f296b" />
+                <stop offset="100%" stop-color="#08163b" />
+              </radialGradient>
+              <linearGradient id="tekAdimArrowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2563eb" />
+                <stop offset="100%" stop-color="#1d4ed8" />
+              </linearGradient>
+            </defs>
+
+            <!-- Dış halka ve koyu mavi daire zemin -->
+            <circle cx="60" cy="60" r="56" fill="url(#tekAdimCircleBg)" stroke="#cbd5e1" stroke-width="4" />
+
+            <!-- Sol hız çizgileri -->
+            <rect x="20" y="45" width="16" height="4" rx="2" fill="#3b82f6" opacity="0.7" />
+            <rect x="16" y="54" width="22" height="4" rx="2" fill="#3b82f6" opacity="0.85" />
+            <rect x="22" y="63" width="16" height="4" rx="2" fill="#3b82f6" />
+
+            <!-- Sağ ok şekli -->
+            <path
+              d="M36 28 H84 L74 38 H56 L49 76 L78 52 L72 44 L103 48 L88 74 L83 66 L41 85 L48 38 H36 Z"
+              fill="url(#tekAdimArrowGrad)"
+            />
+
+            <!-- Okun içinde koşan beyaz figür -->
+            <circle cx="67" cy="34" r="5.5" fill="#ffffff" />
+            <path
+              d="M44 77 L56 61 L51 49 L64 41 L74 47 L85 43 L87 48 L72 53 L68 61 L78 73 L73 77 L63 65 L50 80 Z"
+              fill="#ffffff"
+            />
+
+            <!-- Alt kavisli taban çizgisi -->
+            <path
+              d="M46 84 Q66 76 89 75 Q71 80 46 84 Z"
+              fill="#2563eb"
+            />
+          </svg>
+
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+              Tek Adım
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                Zaman & Takvim
+              </span>
+            </h1>
+            <p id="live-clock" class="text-xs text-slate-400 tabular-nums"></p>
+          </div>
+        </div>
+
+        <!-- Görünüm Sekmeleri & Yeni Adım Butonu -->
+        <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-between sm:justify-end">
+          <nav class="inline-flex rounded-xl bg-slate-800/90 p-1 border border-slate-700/70" aria-label="Görünüm Seçimi">
+            <button
+              id="tab-planner"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow-sm"
+            >
+              Günlük Plan
+            </button>
+            <button
+              id="tab-calendar"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white"
+            >
+              Takvim
+            </button>
+            <button
+              id="tab-focus"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white"
+            >
+              Odak Sayacı
+            </button>
+          </nav>
+
+          <button
+            id="open-modal-btn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white shadow-md shadow-blue-950/50 transition flex items-center gap-1.5 shrink-0"
+          >
+            <span class="text-base leading-none">+</span>
+            <span>Yeni Adım</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Durum / Bildirim Banner Alanı -->
+    <div id="toast-banner" class="hidden max-w-6xl w-full mx-auto px-4 sm:px-6 pt-3">
+      <div class="rounded-xl px-4 py-2.5 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 bg-indigo-500/15 border border-indigo-400/30 text-indigo-200">
+        <span id="toast-text"></span>
+        <button id="toast-close" type="button" class="text-indigo-300 hover:text-white font-bold px-1.5">✕</button>
+      </div>
+    </div>
+
+    <!-- Ana İçerik Alanı -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <!-- Tarih Seçici & Özet Kartları -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Seçili Gün Kontrol Kartı -->
+        <div class="lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-xs uppercase tracking-wider font-semibold text-blue-400">Seçili Gün</span>
+              <h2 id="selected-date-title" class="text-lg sm:text-xl font-bold text-white mt-0.5"></h2>
+              <p id="selected-date-sub" class="text-xs text-slate-400 mt-0.5"></p>
+            </div>
+            <button
+              id="jump-today-btn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+            >
+              Bugün
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              id="prev-day-btn"
+              type="button"
+              class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition"
+              title="Önceki Gün"
+            >
+              ←
+            </button>
+            <input
+              id="date-picker-input"
+              type="date"
+              class="flex-1 bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-3 py-2 text-sm text-white tabular-nums"
+            />
+            <button
+              id="next-day-btn"
+              type="button"
+              class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition"
+              title="Sonraki Gün"
+            >
+              →
+            </button>
+          </div>
+        </div>
+
+        <!-- İlerleme & Süre Özet Kartları -->
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+            <span class="text-xs font-medium text-slate-400">Tamamlanan Adım</span>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+              <span id="stat-completed" class="text-2xl sm:text-3xl font-extrabold text-white tabular-nums">0/0</span>
+              <span id="stat-percent" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 tabular-nums">%0</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-3">
+              <div id="stat-progress-bar" class="h-full bg-gradient-to-r from-blue-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+            <span class="text-xs font-medium text-slate-400">Planlanan Süre</span>
+            <div class="mt-2">
+              <span id="stat-duration" class="text-2xl sm:text-3xl font-extrabold text-blue-400 tabular-nums">0 dk</span>
+            </div>
+            <p id="stat-duration-sub" class="text-xs text-slate-400 mt-3">Seçili gün toplamı</p>
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+            <span class="text-xs font-medium text-slate-400">Sıradaki Adım</span>
+            <div class="mt-2">
+              <p id="stat-next-title" class="text-sm font-bold text-white line-clamp-1">Planlanmış adım yok</p>
+              <p id="stat-next-time" class="text-xs text-indigo-300 mt-1 tabular-nums">—</p>
+            </div>
+            <button
+              id="focus-next-btn"
+              type="button"
+              class="mt-3 text-left text-xs font-semibold text-blue-400 hover:text-blue-300 transition"
+            >
+              Odak sayacına aktar →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1. GÖRÜNÜM: GÜNLÜK PLAN -->
+      <section id="view-planner" class="space-y-4">
+        <!-- Filtre & Hızlı İşlem Çubuğu -->
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5" id="category-filters">
+            <button data-cat="all" type="button" class="cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">
+              Tümü
+            </button>
+            <button data-cat="is" type="button" class="cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition">
+              İş / Proje
+            </button>
+            <button data-cat="egitim" type="button" class="cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition">
+              Eğitim
+            </button>
+            <button data-cat="saglik" type="button" class="cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition">
+              Sağlık & Spor
+            </button>
+            <button data-cat="kisisel" type="button" class="cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition">
+              Kişisel
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="hide-completed-toggle" type="checkbox" class="rounded border-slate-600 bg-slate-800 text-indigo-500 focus:ring-0" />
+              <span>Tamamlananları gizle</span>
+            </label>
+            <button
+              id="clear-completed-btn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-rose-950/70 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-800/60 transition"
+            >
+              Bitenleri Temizle
+            </button>
+          </div>
+        </div>
+
+        <!-- Adım Listesi -->
+        <div id="steps-list" class="space-y-3"></div>
+      </section>
+
+      <!-- 2. GÖRÜNÜM: AYLIK TAKVİM -->
+      <section id="view-calendar" class="hidden bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 id="calendar-month-title" class="text-lg sm:text-xl font-bold text-white capitalize"></h3>
+            <p class="text-xs text-slate-400">Bir güne tıklayarak o günün planına geçebilirsin.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="prev-month-btn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold">
+              ← Önceki Ay
+            </button>
+            <button id="this-month-btn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold">
+              Bu Ay
+            </button>
+            <button id="next-month-btn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold">
+              Sonraki Ay →
+            </button>
+          </div>
+        </div>
+
+        <!-- Haftanın Günleri -->
+        <div class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-[11px] sm:text-xs font-semibold text-slate-400">
+          <div>Pzt</div>
+          <div>Sal</div>
+          <div>Çar</div>
+          <div>Per</div>
+          <div>Cum</div>
+          <div>Cmt</div>
+          <div>Paz</div>
+        </div>
+
+        <!-- Ay Günleri Izgarası -->
+        <div id="calendar-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+      </section>
+
+      <!-- 3. GÖRÜNÜM: ODAK SAYACI -->
+      <section id="view-focus" class="hidden max-w-2xl mx-auto bg-slate-900/80 border border-slate-800 rounded-2xl p-6 sm:p-8 text-center space-y-6">
+        <div class="space-y-1">
+          <span class="text-xs uppercase tracking-wider font-semibold text-indigo-400">Derin Çalışma Modu</span>
+          <h3 id="focus-task-label" class="text-lg sm:text-xl font-bold text-white">Odaklanılacak Bir Adım Seç</h3>
+          <p class="text-xs text-slate-400">Tek bir adıma odaklan, süreyi başlat ve ritmini koru.</p>
+        </div>
+
+        <!-- Süre Ön Ayarları -->
+        <div class="flex flex-wrap justify-center gap-2">
+          <button data-minutes="15" type="button" class="preset-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+            15 dk
+          </button>
+          <button data-minutes="25" type="button" class="preset-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">
+            25 dk (Pomodoro)
+          </button>
+          <button data-minutes="45" type="button" class="preset-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+            45 dk
+          </button>
+          <button data-minutes="5" type="button" class="preset-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+            5 dk Mola
+          </button>
+        </div>
+
+        <!-- Dijital Sayaç -->
+        <div class="py-4">
+          <div id="focus-timer-display" class="text-5xl sm:text-7xl font-extrabold tracking-tight text-white tabular-nums">
+            25:00
+          </div>
+          <p id="focus-status-text" class="text-xs text-slate-400 mt-2">Hazır</p>
+        </div>
+
+        <!-- Sayaç Kontrolleri -->
+        <div class="flex items-center justify-center gap-3">
+          <button
+            id="focus-toggle-btn"
+            type="button"
+            class="px-6 py-2.5 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-950/50 transition"
+          >
+            Başlat
+          </button>
+          <button
+            id="focus-reset-btn"
+            type="button"
+            class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition"
+          >
+            Sıfırla
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Alt Bilgi -->
+    <footer class="border-t border-slate-900 py-4 px-4 text-center text-xs text-slate-500">
+      Tek Adım Zaman & Takvim Planlayıcı — Planların tarayıcında otomatik kaydedilir.
+    </footer>
+  </div>
+
+  <!-- Yeni / Düzenle Adım Modalı -->
+  <div id="step-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-lg font-bold text-white">Yeni Adım Ekle</h3>
+        <button id="close-modal-btn" type="button" class="text-slate-400 hover:text-white text-lg leading-none px-1">✕</button>
+      </div>
+
+      <form id="step-form" class="space-y-4">
+        <input type="hidden" id="edit-step-id" />
+
+        <div>
+          <label for="step-title" class="block text-xs font-semibold text-slate-300 mb-1">Adım Başlığı *</label>
+          <input
+            id="step-title"
+            type="text"
+            required
+            placeholder="Örn: Haftalık raporu tamamla"
+            class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-3.5 py-2 text-sm text-white"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="step-date" class="block text-xs font-semibold text-slate-300 mb-1">Tarih *</label>
+            <input
+              id="step-date"
+              type="date"
+              required
+              class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-3 py-2 text-sm text-white tabular-nums"
+            />
+          </div>
+          <div>
+            <label for="step-time" class="block text-xs font-semibold text-slate-300 mb-1">Saat *</label>
+            <input
+              id="step-time"
+              type="time"
+              required
+              class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-3 py-2 text-sm text-white tabular-nums"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="step-duration" class="block text-xs font-semibold text-slate-300 mb-1">Süre (Dakika)</label>
+            <input
+              id="step-duration"
+              type="number"
+              min="5"
+              max="480"
+              step="5"
+              value="30"
+              class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-3 py-2 text-sm text-white tabular-nums"
+            />
+          </div>
+          <div>
+            <label for="step-category" class="block text-xs font-semibold text-slate-300 mb-1">Kategori</label>
+            <select
+              id="step-category"
+              class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-3 py-2 text-sm text-white"
+            >
+              <option value="is">İş / Proje</option>
+              <option value="egitim">Eğitim</option>
+              <option value="saglik">Sağlık & Spor</option>
+              <option value="kisisel">Kişisel</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="step-notes" class="block text-xs font-semibold text-slate-300 mb-1">Not (İsteğe bağlı)</label>
+          <textarea
+            id="step-notes"
+            rows="2"
+            placeholder="Kısa detay veya hatırlatma..."
+            class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-3.5 py-2 text-sm text-white resize-none"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            id="cancel-modal-btn"
+            type="button"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+          >
+            İptal
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white transition"
+          >
+            Kaydet
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Uygulama durumunu ve yerel depolama anahtarını tanımlar
+    const STORAGE_KEY = 'tek_adim_planlayici_v1';
+    let memoryFallbackSteps = null;
+
+    const CATEGORIES = {
+      is: { label: 'İş / Proje', badge: 'bg-blue-500/15 text-blue-300 border-blue-500/30', dot: 'bg-blue-400' },
+      egitim: { label: 'Eğitim', badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30', dot: 'bg-purple-400' },
+      saglik: { label: 'Sağlık & Spor', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', dot: 'bg-emerald-400' },
+      kisisel: { label: 'Kişisel', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30', dot: 'bg-amber-400' }
+    };
+
+    // Yerel saat dilimine göre YYYY-MM-DD formatında tarih döndürür
+    function toDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // Tarih anahtarını (YYYY-MM-DD) Türkçe okunabilir metne çevirir
+    function formatTurkishDate(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString('tr-TR', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+
+    // Tarih anahtarının haftanın hangi günü olduğunu döndürür
+    function formatWeekday(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString('tr-TR', { weekday: 'long' });
+    }
+
+    // Benzersiz kimlik üretir
+    function createStepId() {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+      }
+      return `step_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    }
+
+    // İlk açılışta kullanılacak örnek adımları oluşturur
+    function createDefaultSteps() {
+      const todayKey = toDateKey(new Date());
+      return [
+        {
+          id: createStepId(),
+          title: 'Günün ilk tek adımını belirle ve önceliklendir',
+          date: todayKey,
+          time: '09:00',
+          duration: 20,
+          category: 'kisisel',
+          notes: 'En yüksek etki yaratacak göreve odaklan.',
+          completed: false
+        },
+        {
+          id: createStepId(),
+          title: 'Haftalık plan ve takvim gözden geçirme',
+          date: todayKey,
+          time: '11:30',
+          duration: 30,
+          category: 'is',
+          notes: 'Yaklaşan teslim tarihlerini kontrol et.',
+          completed: false
+        },
+        {
+          id: createStepId(),
+          title: '30 dakika yürüyüş veya esneme',
+          date: todayKey,
+          time: '17:30',
+          duration: 30,
+          category: 'saglik',
+          notes: 'Ekran molası.',
+          completed: false
+        }
+      ];
+    }
+
+    // Kayıtlı adımları yükler veya varsayılanları döndürür
+    function loadSteps() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultSteps();
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : createDefaultSteps();
+      } catch (err) {
+        if (Array.isArray(memoryFallbackSteps)) return memoryFallbackSteps;
+        return createDefaultSteps();
+      }
+    }
+
+    // Adımları localStorage'a veya bellek yedeğine kaydeder
+    function saveSteps() {
+      memoryFallbackSteps = Array.isArray(state.steps) ? state.steps.slice() : [];
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.steps));
+      } catch (err) {
+        // Kısıtlı ortamlarda bellek içi durum kullanılmaya devam eder
+      }
+    }
+
+    // Merkezi uygulama durumu
+    const state = {
+      steps: loadSteps(),
+      selectedDate: toDateKey(new Date()),
+      calendarCursor: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+      activeTab: 'planner',
+      categoryFilter: 'all',
+      hideCompleted: false,
+      focusTaskTitle: 'Odaklanılacak Bir Adım Seç',
+      focusTotalSeconds: 25 * 60,
+      focusRemainingSeconds: 25 * 60,
+      focusRunning: false,
+      focusIntervalId: null
+    };
+
+    // Bildirim bandı gösterir
+    let toastTimeout = null;
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      const textEl = document.getElementById('toast-text');
+      textEl.textContent = message;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3200);
+    }
+
+    // Canlı saat ve tarih bilgisini günceller
+    function updateClock() {
+      const now = new Date();
+      const clockEl = document.getElementById('live-clock');
+      clockEl.textContent = now.toLocaleString('tr-TR', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+
+    // Seçili güne ait adımları saate göre sıralı döndürür
+    function getStepsForDate(dateKey) {
+      return state.steps
+        .filter((s) => s.date === dateKey)
+        .sort((a, b) => a.time.localeCompare(b.time));
+    }
+
+    // Üst özet kartlarını ve tarih başlıklarını günceller
+    function renderSummary() {
+      const daySteps = getStepsForDate(state.selectedDate);
+      const completedCount = daySteps.filter((s) => s.completed).length;
+      const totalCount = daySteps.length;
+      const percent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+      const totalMinutes = daySteps.reduce((acc, s) => acc + (Number(s.duration) || 0), 0);
+
+      document.getElementById('selected-date-title').textContent = formatTurkishDate(state.selectedDate);
+      document.getElementById('selected-date-sub').textContent = `${formatWeekday(state.selectedDate)} • ${totalCount} adım planlandı`;
+      document.getElementById('date-picker-input').value = state.selectedDate;
+
+      document.getElementById('stat-completed').textContent = `${completedCount}/${totalCount}`;
+      document.getElementById('stat-percent').textContent = `%${percent}`;
+      document.getElementById('stat-progress-bar').style.width = `${percent}%`;
+
+      const hours = Math.floor(totalMinutes / 60);
+      const mins = totalMinutes % 60;
+      document.getElementById('stat-duration').textContent =
+        hours > 0 ? `${hours} sa ${mins > 0 ? `${mins} dk` : ''}` : `${mins} dk`;
+
+      const upcoming = daySteps.find((s) => !s.completed);
+      const nextTitleEl = document.getElementById('stat-next-title');
+      const nextTimeEl = document.getElementById('stat-next-time');
+      if (upcoming) {
+        nextTitleEl.textContent = upcoming.title;
+        nextTimeEl.textContent = `${upcoming.time} • ${upcoming.duration || 0} dk`;
+      } else {
+        nextTitleEl.textContent = totalCount > 0 ? 'Tüm adımlar tamamlandı!' : 'Planlanmış adım yok';
+        nextTimeEl.textContent = totalCount > 0 ? 'Harika iş çıkardın' : 'Yeni adım ekleyerek başla';
+      }
+    }
+
+    // Günlük plan adım listesini çizer
+    function renderPlanner() {
+      const listEl = document.getElementById('steps-list');
+      let daySteps = getStepsForDate(state.selectedDate);
+
+      if (state.categoryFilter !== 'all') {
+        daySteps = daySteps.filter((s) => s.category === state.categoryFilter);
+      }
+      if (state.hideCompleted) {
+        daySteps = daySteps.filter((s) => !s.completed);
+      }
+
+      if (daySteps.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-8 text-center space-y-3">
+            <p class="text-sm font-semibold text-slate-300">Bu filtrede gösterilecek adım bulunmuyor.</p>
+            <p class="text-xs text-slate-500">Yeni bir adım ekleyebilir veya kategori filtresini değiştirebilirsin.</p>
+            <button
+              type="button"
+              data-action="open-empty-modal"
+              class="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition"
+            >
+              <span>+</span>
+              <span>Adım Ekle</span>
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = daySteps
+        .map((step) => {
+          const cat = CATEGORIES[step.category] || CATEGORIES.kisisel;
+          return `
+            <div data-step-id="${escapeHtml(step.id)}" class="group bg-slate-900/85 hover:bg-slate-900 border ${
+              step.completed ? 'border-slate-800/60 opacity-75' : 'border-slate-800 hover:border-slate-700'
+            } rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
+              <div class="flex items-start gap-3.5 min-w-0">
+                <button
+                  type="button"
+                  data-action="toggle"
+                  aria-label="Adımı tamamlandı olarak işaretle"
+                  class="mt-0.5 w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition ${
+                    step.completed
+                      ? 'bg-emerald-500 border-emerald-500 text-slate-950 font-bold'
+                      : 'border-slate-600 hover:border-blue-400 text-transparent'
+                  }"
+                >
+                  ✓
+                </button>
+
+                <div class="min-w-0 space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-slate-800 text-blue-300 tabular-nums">
+                      ${escapeHtml(step.time)}
+                    </span>
+                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${cat.badge}">
+                      ${cat.label}
+                    </span>
+                    <span class="text-xs text-slate-400 tabular-nums">${Number(step.duration) || 0} dk</span>
+                  </div>
+
+                  <h4 class="text-sm sm:text-base font-bold text-white ${step.completed ? 'line-through text-slate-400' : ''}">
+                    ${escapeHtml(step.title)}
+                  </h4>
+
+                  ${
+                    step.notes
+                      ? `<p class="text-xs text-slate-400 break-words">${escapeHtml(step.notes)}</p>`
+                      : ''
+                  }
+                </div>
+              </div>
+
+              <div class="flex items-center justify-end gap-1.5 sm:self-center shrink-0">
+                <button
+                  type="button"
+                  data-action="focus"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 transition"
+                  title="Odak Sayacında Çalıştır"
+                >
+                  Odaklan
+                </button>
+                <button
+                  type="button"
+                  data-action="edit"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition"
+                >
+                  Düzenle
+                </button>
+                <button
+                  type="button"
+                  data-action="delete"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-300 transition"
+                >
+                  Sil
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // Aylık takvim görünümünü çizer
+    function renderCalendar() {
+      const year = state.calendarCursor.getFullYear();
+      const month = state.calendarCursor.getMonth();
+      const todayKey = toDateKey(new Date());
+
+      document.getElementById('calendar-month-title').textContent = new Date(year, month, 1).toLocaleDateString('tr-TR', {
+        month: 'long',
+        year: 'numeric'
+      });
+
+      const firstDayOfMonth = new Date(year, month, 1);
+      const startOffset = (firstDayOfMonth.getDay() + 6) % 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      const gridEl = document.getElementById('calendar-grid');
+      const cells = [];
+
+      for (let i = 0; i < startOffset; i++) {
+        cells.push(`<div class="h-20 sm:h-24 rounded-xl bg-slate-950/30 border border-slate-900"></div>`);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dt = new Date(year, month, day);
+        const dateKey = toDateKey(dt);
+        const daySteps = getStepsForDate(dateKey);
+        const isSelected = dateKey === state.selectedDate;
+        const isToday = dateKey === todayKey;
+
+        const dotsHtml = daySteps
+          .slice(0, 4)
+          .map((s) => {
+            const cat = CATEGORIES[s.category] || CATEGORIES.kisisel;
+            return `<span class="w-2 h-2 rounded-full ${cat.dot}"></span>`;
+          })
+          .join('');
+
+        cells.push(`
+          <button
+            type="button"
+            data-date-key="${dateKey}"
+            class="calendar-day-btn h-20 sm:h-24 rounded-xl p-2 text-left flex flex-col justify-between border transition ${
+              isSelected
+                ? 'bg-blue-600/20 border-blue-500 ring-1 ring-blue-500/50'
+                : isToday
+                ? 'bg-slate-800/90 border-indigo-500/60'
+                : 'bg-slate-950/60 hover:bg-slate-800/60 border-slate-800'
+            }"
+          >
+            <div class="flex items-center justify-between w-full">
+              <span class="text-xs sm:text-sm font-bold tabular-nums ${
+                isSelected ? 'text-blue-300' : isToday ? 'text-indigo-300' : 'text-slate-200'
+              }">${day}</span>
+              ${
+                daySteps.length > 0
+                  ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300 tabular-nums">${daySteps.length}</span>`
+                  : ''
+              }
+            </div>
+            <div class="flex items-center gap-1 flex-wrap">${dotsHtml}</div>
+          </button>
+        `);
+      }
+
+      gridEl.innerHTML = cells.join('');
+    }
+
+    // Odak sayacı metnini günceller
+    function renderFocusTimer() {
+      const mins = Math.floor(state.focusRemainingSeconds / 60);
+      const secs = state.focusRemainingSeconds % 60;
+      document.getElementById('focus-timer-display').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      document.getElementById('focus-task-label').textContent = state.focusTaskTitle;
+      document.getElementById('focus-toggle-btn').textContent = state.focusRunning ? 'Duraklat' : 'Başlat';
+      document.getElementById('focus-status-text').textContent = state.focusRunning
+        ? 'Odaklanma devam ediyor...'
+        : state.focusRemainingSeconds === state.focusTotalSeconds
+        ? 'Hazır'
+        : 'Duraklatıldı';
+    }
+
+    // Tüm görünümleri senkronize eder
+    function renderAll() {
+      renderSummary();
+      renderPlanner();
+      renderCalendar();
+      renderFocusTimer();
+    }
+
+    // XSS güvenliği için metin kaçışı yapar
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Aktif sekmeyi değiştirir
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      const tabs = ['planner', 'calendar', 'focus'];
+      tabs.forEach((t) => {
+        const btn = document.getElementById(`tab-${t}`);
+        const view = document.getElementById(`view-${t}`);
+        if (t === tabName) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow-sm';
+          view.classList.remove('hidden');
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white';
+          view.classList.add('hidden');
+        }
+      });
+      if (tabName === 'calendar') {
+        const [y, m] = state.selectedDate.split('-').map(Number);
+        state.calendarCursor = new Date(y, m - 1, 1);
+        renderCalendar();
+      }
+    }
+
+    // Adım ekleme veya düzenleme modalını açar
+    function openStepModal(stepId = null) {
+      const modal = document.getElementById('step-modal');
+      const titleEl = document.getElementById('modal-title');
+      const idInput = document.getElementById('edit-step-id');
+      const titleInput = document.getElementById('step-title');
+      const dateInput = document.getElementById('step-date');
+      const timeInput = document.getElementById('step-time');
+      const durationInput = document.getElementById('step-duration');
+      const categoryInput = document.getElementById('step-category');
+      const notesInput = document.getElementById('step-notes');
+
+      if (stepId) {
+        const found = state.steps.find((s) => s.id === stepId);
+        if (!found) return;
+        titleEl.textContent = 'Adımı Düzenle';
+        idInput.value = found.id;
+        titleInput.value = found.title;
+        dateInput.value = found.date;
+        timeInput.value = found.time;
+        durationInput.value = found.duration || 30;
+        categoryInput.value = found.category || 'kisisel';
+        notesInput.value = found.notes || '';
+      } else {
+        titleEl.textContent = 'Yeni Adım Ekle';
+        idInput.value = '';
+        titleInput.value = '';
+        dateInput.value = state.selectedDate;
+        timeInput.value = '10:00';
+        durationInput.value = 30;
+        categoryInput.value = 'is';
+        notesInput.value = '';
+      }
+
+      modal.classList.remove('hidden');
+      setTimeout(() => titleInput.focus(), 50);
+    }
+
+    // Modalı kapatır
+    function closeStepModal() {
+      document.getElementById('step-modal').classList.add('hidden');
+    }
+
+    // Adımın tamamlanma durumunu değiştirir
+    function toggleStepComplete(id) {
+      state.steps = state.steps.map((s) => (s.id === id ? { ...s, completed: !s.completed } : s));
+      saveSteps();
+      renderSummary();
+      renderPlanner();
+      renderCalendar();
+    }
+
+    // Adımı siler
+    function deleteStep(id) {
+      state.steps = state.steps.filter((s) => s.id !== id);
+      saveSteps();
+      renderAll();
+      showToast('Adım silindi.');
+    }
+
+    // Adımı odak sayacına aktarır ve odağa geçer
+    function sendStepToFocus(id) {
+      const step = state.steps.find((s) => s.id === id);
+      if (!step) return;
+      state.focusTaskTitle = step.title;
+      const mins = Number(step.duration) > 0 ? Number(step.duration) : 25;
+      state.focusTotalSeconds = mins * 60;
+      state.focusRemainingSeconds = mins * 60;
+      state.focusRunning = false;
+      clearInterval(state.focusIntervalId);
+      switchTab('focus');
+      renderFocusTimer();
+      showToast(`"${step.title}" odak sayacına aktarıldı.`);
+    }
+
+    // Takvimden seçilen güne geçer
+    function selectDateFromCalendar(dateKey) {
+      state.selectedDate = dateKey;
+      switchTab('planner');
+      renderAll();
+    }
+
+    // Olay dinleyicilerini bağlar
+    function bindEvents() {
+      document.getElementById('tab-planner').addEventListener('click', () => switchTab('planner'));
+      document.getElementById('tab-calendar').addEventListener('click', () => switchTab('calendar'));
+      document.getElementById('tab-focus').addEventListener('click', () => switchTab('focus'));
+
+      document.getElementById('open-modal-btn').addEventListener('click', () => openStepModal());
+      document.getElementById('close-modal-btn').addEventListener('click', closeStepModal);
+      document.getElementById('cancel-modal-btn').addEventListener('click', closeStepModal);
+      document.getElementById('toast-close').addEventListener('click', () => {
+        document.getElementById('toast-banner').classList.add('hidden');
+      });
+
+      // Liste üzerindeki işlemleri delegasyon ile yönetir
+      document.getElementById('steps-list').addEventListener('click', (e) => {
+        const emptyBtn = e.target.closest('[data-action="open-empty-modal"]');
+        if (emptyBtn) {
+          openStepModal();
+          return;
+        }
+        const actionBtn = e.target.closest('[data-action]');
+        const card = e.target.closest('[data-step-id]');
+        if (!actionBtn || !card) return;
+        const stepId = card.dataset.stepId;
+        const action = actionBtn.dataset.action;
+
+        if (action === 'toggle') toggleStepComplete(stepId);
+        else if (action === 'focus') sendStepToFocus(stepId);
+        else if (action === 'edit') openStepModal(stepId);
+        else if (action === 'delete') deleteStep(stepId);
+      });
+
+      // Takvim gün tıklamalarını delegasyon ile yönetir
+      document.getElementById('calendar-grid').addEventListener('click', (e) => {
+        const dayBtn = e.target.closest('.calendar-day-btn[data-date-key]');
+        if (!dayBtn) return;
+        selectDateFromCalendar(dayBtn.dataset.dateKey);
+      });
+
+      document.getElementById('step-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'step-modal') closeStepModal();
+      });
+
+      document.getElementById('step-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('edit-step-id').value;
+        const title = document.getElementById('step-title').value.trim();
+        const date = document.getElementById('step-date').value;
+        const time = document.getElementById('step-time').value;
+        const duration = Math.max(5, Number(document.getElementById('step-duration').value) || 25);
+        const category = document.getElementById('step-category').value;
+        const notes = document.getElementById('step-notes').value.trim();
+
+        if (!title || !date || !time) return;
+
+        if (editId) {
+          state.steps = state.steps.map((s) =>
+            s.id === editId ? { ...s, title, date, time, duration, category, notes } : s
+          );
+          showToast('Adım güncellendi.');
+        } else {
+          state.steps.push({
+            id: createStepId(),
+            title,
+            date,
+            time,
+            duration,
+            category,
+            notes,
+            completed: false
+          });
+          showToast('Yeni adım eklendi.');
+        }
+
+        state.selectedDate = date;
+        saveSteps();
+        closeStepModal();
+        renderAll();
+      });
+
+      document.getElementById('date-picker-input').addEventListener('change', (e) => {
+        if (e.target.value) {
+          state.selectedDate = e.target.value;
+          renderAll();
+        }
+      });
+
+      document.getElementById('prev-day-btn').addEventListener('click', () => {
+        const [y, m, d] = state.selectedDate.split('-').map(Number);
+        const dt = new Date(y, m - 1, d - 1);
+        state.selectedDate = toDateKey(dt);
+        renderAll();
+      });
+
+      document.getElementById('next-day-btn').addEventListener('click', () => {
+        const [y, m, d] = state.selectedDate.split('-').map(Number);
+        const dt = new Date(y, m - 1, d + 1);
+        state.selectedDate = toDateKey(dt);
+        renderAll();
+      });
+
+      document.getElementById('jump-today-btn').addEventListener('click', () => {
+        state.selectedDate = toDateKey(new Date());
+        renderAll();
+      });
+
+      document.querySelectorAll('.cat-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.categoryFilter = btn.dataset.cat;
+          document.querySelectorAll('.cat-filter-btn').forEach((b) => {
+            b.className =
+              b.dataset.cat === state.categoryFilter
+                ? 'cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition'
+                : 'cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition';
+          });
+          renderPlanner();
+        });
+      });
+
+      document.getElementById('hide-completed-toggle').addEventListener('change', (e) => {
+        state.hideCompleted = e.target.checked;
+        renderPlanner();
+      });
+
+      document.getElementById('clear-completed-btn').addEventListener('click', () => {
+        const before = state.steps.length;
+        state.steps = state.steps.filter((s) => !(s.date === state.selectedDate && s.completed));
+        const removed = before - state.steps.length;
+        saveSteps();
+        renderAll();
+        showToast(removed > 0 ? `${removed} tamamlanan adım temizlendi.` : 'Temizlenecek tamamlanan adım yok.');
+      });
+
+      document.getElementById('focus-next-btn').addEventListener('click', () => {
+        const nextStep = getStepsForDate(state.selectedDate).find((s) => !s.completed);
+        if (nextStep) {
+          sendStepToFocus(nextStep.id);
+        } else {
+          switchTab('focus');
+        }
+      });
+
+      document.getElementById('prev-month-btn').addEventListener('click', () => {
+        state.calendarCursor = new Date(state.calendarCursor.getFullYear(), state.calendarCursor.getMonth() - 1, 1);
+        renderCalendar();
+      });
+
+      document.getElementById('next-month-btn').addEventListener('click', () => {
+        state.calendarCursor = new Date(state.calendarCursor.getFullYear(), state.calendarCursor.getMonth() + 1, 1);
+        renderCalendar();
+      });
+
+      document.getElementById('this-month-btn').addEventListener('click', () => {
+        const now = new Date();
+        state.calendarCursor = new Date(now.getFullYear(), now.getMonth(), 1);
+        renderCalendar();
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mins = Number(btn.dataset.minutes);
+          state.focusRunning = false;
+          clearInterval(state.focusIntervalId);
+          state.focusTotalSeconds = mins * 60;
+          state.focusRemainingSeconds = mins * 60;
+          document.querySelectorAll('.preset-btn').forEach((b) => {
+            b.className =
+              Number(b.dataset.minutes) === mins
+                ? 'preset-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition'
+                : 'preset-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition';
+          });
+          renderFocusTimer();
+        });
+      });
+
+      document.getElementById('focus-toggle-btn').addEventListener('click', () => {
+        if (state.focusRunning) {
+          state.focusRunning = false;
+          clearInterval(state.focusIntervalId);
+          renderFocusTimer();
+          return;
+        }
+        state.focusRunning = true;
+        renderFocusTimer();
+        state.focusIntervalId = setInterval(() => {
+          if (state.focusRemainingSeconds > 0) {
+            state.focusRemainingSeconds -= 1;
+            renderFocusTimer();
+          } else {
+            state.focusRunning = false;
+            clearInterval(state.focusIntervalId);
+            renderFocusTimer();
+            showToast('Odak süresi tamamlandı!');
+          }
+        }, 1000);
+      });
+
+      document.getElementById('focus-reset-btn').addEventListener('click', () => {
+        state.focusRunning = false;
+        clearInterval(state.focusIntervalId);
+        state.focusRemainingSeconds = state.focusTotalSeconds;
+        renderFocusTimer();
+      });
+    }
+
+    // Uygulamayı başlatır
+    function bootApp() {
+      try {
+        updateClock();
+        setInterval(updateClock, 1000);
+        bindEvents();
+        renderAll();
+      } catch (err) {
+        console.error('Tek Adım başlatma hatası:', err);
+        const mainEl = document.querySelector('main');
+        if (mainEl) {
+          const errBox = document.createElement('div');
+          errBox.className = 'rounded-2xl border border-rose-500/40 bg-rose-950/50 p-4 text-xs text-rose-200';
+          errBox.textContent = `Uygulama başlatılırken bir hata oluştu: ${err && err.message ? err.message : err}`;
+          mainEl.prepend(errBox);
+        }
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
+  </script>
+</body>
+</html>
